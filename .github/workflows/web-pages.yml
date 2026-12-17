@@ -1,0 +1,64 @@
+# Builds the in-browser model files from the v0.3.1 release and deploys web/ to GitHub Pages.
+# One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Web app (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "standalone/predict.py", ".github/workflows/web-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: web/.build/weights
+          key: wizard-boxer-v0.3.1-weights
+      - name: Install Python deps (CPU torch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
+          pip install -r web/tools/requirements.txt
+      - name: Build model files
+        run: bash web/tools/build_web_model.sh
+      - name: Parity test (JS vs Python, incl. ONNX Runtime Web)
+        run: |
+          mkdir -p /tmp/jsdeps && (cd /tmp/jsdeps && npm init -y >/dev/null && npm i onnxruntime-web@1.31.1 @huggingface/tokenizers@0.2.0)
+          python web/tools/parity_reference.py --texts web/tools/parity_texts.jsonl \
+              --bow-joblib web/.build/weights/v3_r1_bow.joblib --model-dir web/.build/model --out /tmp/parity_ref.json --onnx
+          NODE_PATH=/tmp/jsdeps/node_modules node web/tools/test_parity.mjs /tmp/parity_ref.json --onnx
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r web/index.html web/css web/js web/model _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

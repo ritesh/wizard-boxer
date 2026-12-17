@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wizard Boxer — in-browser AI text detector</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Wizard Boxer <span class="tag">in-browser</span></h1>
+    <p class="sub">An open AI-text detector (<a href="https://github.com/benjamin-recht/wizard-boxer">v0.3.1</a>, ModernBERT-base fine-tune + Bag-of-Words).
+      Everything runs on your device: your text is never uploaded.</p>
+  </header>
+
+  <main>
+    <section class="input">
+      <label for="text" class="visually-hidden">Text to analyze</label>
+      <textarea id="text" spellcheck="false" placeholder="Paste at least 50 words of English prose…"></textarea>
+      <div class="row">
+        <span id="wordcount" class="muted">0 words</span>
+        <span class="spacer"></span>
+        <label class="file">Open .txt <input type="file" id="file" accept=".txt,.md,text/plain"></label>
+        <button type="button" class="link" data-sample="0">Sample: human (Austen, 1813)</button>
+        <button type="button" class="link" data-sample="1">Sample: AI (Claude)</button>
+      </div>
+
+      <div class="controls">
+        <label>Detector
+          <select id="model">
+            <option value="neural" selected>Neural (ModernBERT, 156 MB)</option>
+            <option value="bow">Bag-of-Words (fast, 38 MB)</option>
+            <option value="both">Both + 50/50 average</option>
+          </select>
+        </label>
+        <label>Operating point
+          <select id="op">
+            <option value="fpr_0.001" selected>Default (calibrated to ≈0.1% FPR)</option>
+            <option value="fpr_0.0001">Strict (calibrated to ≈0.01% FPR)</option>
+            <option value="thr_0.5">P(AI) ≥ 0.5</option>
+          </select>
+        </label>
+        <label>Compute
+          <select id="backend">
+            <option value="wasm" selected>CPU (WebAssembly)</option>
+            <option value="webgpu">GPU (WebGPU, experimental)</option>
+          </select>
+        </label>
+        <button id="go" type="button" class="primary">Analyze</button>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div id="bar" class="bar" hidden><div></div></div>
+    </section>
+
+    <section id="results" class="results" hidden aria-live="polite"></section>
+
+    <section class="caveats">
+      <h2>Read this before trusting a verdict</h2>
+      <ul>
+        <li><strong>Scores are evidence, not proof.</strong> The false-positive rates below were measured on
+          pre-November-2022 writing from the same 12 sources the model was trained on, mostly scoring the first
+          ~380 words of each document. Your text may differ (newer writing, other genres, non-native English, heavy
+          editing), and the real error rate on it is unknown.</li>
+        <li><strong>Long documents are scored in 300-word windows</strong>; a document is flagged if its
+          2nd-highest window (or the max of 2) crosses the threshold. More windows means more chances for a
+          false positive than the per-document numbers suggest.</li>
+        <li><strong>AI-edited human writing</strong> (light rewording, grammar fixes) usually scores low. Paraphrased
+          or "humanized" AI text was not evaluated.</li>
+        <li>Under 50 words the model is unreliable.</li>
+      </ul>
+      <p class="muted">See <a href="https://github.com/ritesh/wizard-boxer/blob/main/web/EVALUATION.md">EVALUATION.md</a>
+        for an independent check of the published accuracy and false-positive claims.</p>
+    </section>
+  </main>
+
+  <footer class="muted">
+    Model: Wizard Boxer v0.3.1 by Benjamin Recht (MIT), fine-tuned from
+    <a href="https://huggingface.co/answerdotai/ModernBERT-base">ModernBERT-base</a> (Apache-2.0), converted to
+    8-bit ONNX. <span id="backend-note"></span>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

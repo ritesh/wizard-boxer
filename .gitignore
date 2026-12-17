@@ -8,3 +8,8 @@ __pycache__/
 .DS_Store
 .env
 uv.lock
+
+# Web app build outputs (rebuilt by web/tools/build_web_model.sh or the Pages workflow)
+web/.build/
+web/model/
+web/node_modules/
