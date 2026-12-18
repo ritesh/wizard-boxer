@@ -61,8 +61,9 @@ const ready = call("init", { base: MODEL_BASE, deps: DEPS }).then((r) => (info =
 
 function updateWordCount() {
   const n = pySplit(normalizeText(els.text.value, { collapseWhitespace: true })).length;
-  els.wc.textContent = `${n.toLocaleString()} word${n === 1 ? "" : "s"}` + (n > 0 && n < 50 ? " — below 50, results unreliable" : "");
-  els.wc.classList.toggle("warn", n > 0 && n < 50);
+  els.wc.textContent = `${n.toLocaleString()} word${n === 1 ? "" : "s"}` +
+    (n > 0 && n < 50 ? " — below 50, results unreliable" : n >= 50 && n < 150 ? " — under 150, higher false-positive rate" : "");
+  els.wc.classList.toggle("warn", n > 0 && n < 150);
 }
 els.text.addEventListener("input", updateWordCount);
 els.file.addEventListener("change", async () => {
@@ -127,6 +128,7 @@ function render({ preds, scores, windows, nWords, op }) {
     ` · operating point: ${OP_LABEL[op]}` + (windows.length >= 3 ? " · document score = 2nd-highest window" :
       windows.length === 2 ? " · document score = higher window" : "")));
   if (nWords < 50) r.append(el("p", { class: "warn" }, "Fewer than 50 words: the detector was not trained on text this short."));
+  else if (nWords < 150) r.append(el("p", { class: "warn" }, "Under 150 words: in testing, human text this short was flagged 2–3× as often as the same documents at full length."));
 
   for (const [name, p] of Object.entries(preds)) {
     const ai = p.verdict === "AI";

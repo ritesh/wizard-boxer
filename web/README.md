@@ -74,5 +74,5 @@ scores in milliseconds. WebGPU is available as an experimental option.
 ## Limitations
 
 The web page shows the same probabilities as the CLI and inherits all of the model's limitations.
-See [`EVALUATION.md`](EVALUATION.md) for an independent check of the published accuracy and
+See [`EVALUATION.md`](../EVALUATION.md) for an independent check of the published accuracy and
 false-positive claims, including results that the published benchmarks do not cover.

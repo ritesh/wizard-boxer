@@ -57,18 +57,19 @@
     <section class="caveats">
       <h2>Read this before trusting a verdict</h2>
       <ul>
-        <li><strong>Scores are evidence, not proof.</strong> The false-positive rates below were measured on
-          pre-November-2022 writing from the same 12 sources the model was trained on, mostly scoring the first
-          ~380 words of each document. Your text may differ (newer writing, other genres, non-native English, heavy
-          editing), and the real error rate on it is unknown.</li>
+        <li><strong>Scores are evidence, not proof.</strong> The published false-positive rates were measured on
+          pre-November-2022 writing from the same 12 sources the model was trained on. Your text may differ (newer
+          writing, other genres, non-native English, heavy editing), and the real error rate on it is unknown.</li>
+        <li><strong>"No AI detected" means little for casual writing.</strong> In an independent test, AI-written
+          texts, emails, diary entries and forum posts in an informal personal voice were flagged only 2 times out of 13.</li>
+        <li><strong>Short text raises false positives.</strong> In an independent test, cutting human documents to
+          50 words nearly tripled how often they were flagged at the default setting (100 words: doubled). Use 150+ words where you can.</li>
         <li><strong>Long documents are scored in 300-word windows</strong>; a document is flagged if its
-          2nd-highest window (or the max of 2) crosses the threshold. More windows means more chances for a
-          false positive than the per-document numbers suggest.</li>
-        <li><strong>AI-edited human writing</strong> (light rewording, grammar fixes) usually scores low. Paraphrased
-          or "humanized" AI text was not evaluated.</li>
-        <li>Under 50 words the model is unreliable.</li>
+          2nd-highest window (or the higher of 2) crosses the threshold. This gives more chances for a false positive
+          than the published per-document figures suggest.</li>
+        <li><strong>AI-edited human writing</strong> (light rewording, grammar fixes) usually scores low.</li>
       </ul>
-      <p class="muted">See <a href="https://github.com/ritesh/wizard-boxer/blob/main/web/EVALUATION.md">EVALUATION.md</a>
+      <p class="muted">See <a href="https://github.com/ritesh/wizard-boxer/blob/main/EVALUATION.md">EVALUATION.md</a>
         for an independent check of the published accuracy and false-positive claims.</p>
     </section>
   </main>
