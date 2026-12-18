@@ -45,6 +45,9 @@ flag several of these limits. But a "0.07% false-positive rate" should be read a
 training distribution, scored the way the benchmark scores it," not as the chance that a given human
 essay gets flagged.
 
+New to detector metrics? §8 explains FPR, FNR, base rates, why rare error rates are hard to measure,
+and which settings change the results.
+
 ## Verdict on each headline claim
 
 | Claim (README) | Status | Notes |
@@ -202,6 +205,104 @@ The detector does not rely on em-dashes, typos, or stock transitions, which is g
 - **Adversarial paraphrasing tools** and AI-edited human text (beyond the repo's EditLens figures).
 - **Full 105k neural holdout** (≈13 CPU-hours here). I used a random 8,000-document sample.
 
+## 8. How to read these numbers: FPR, FNR, and the settings
+
+### The decision rule
+
+The detector gives every text a score, P(AI), between 0 and 1. Picture two piles of scores:
+
+- **Human texts** mostly score near 0, with a thin tail stretching toward 1.
+- **AI texts** mostly score near 1, with a tail stretching toward 0.
+
+A **threshold** cuts across both piles, and anything above it is called "AI". That gives two error
+rates:
+
+- **FPR (false-positive rate):** the share of the human pile above the threshold, i.e. humans
+  wrongly flagged.
+- **FNR (false-negative rate):** the share of the AI pile below the threshold, i.e. AI that gets
+  through. Recall is 1 − FNR.
+
+Moving the threshold trades one error for the other. The three operating points are three
+thresholds for the neural model:
+
+| Setting | Threshold | Human FPR (holdout) | AI recall (unseen generators) |
+| :--- | ---: | ---: | ---: |
+| `thr_0.5` | 0.5 | 0.11% | ~98.6% |
+| Default (`fpr_0.001`) | 0.874 | 0.07% | ~98.4% |
+| Strict (`fpr_0.0001`) | 0.999 | 0.0095% | ~97.1% |
+
+The default and strict thresholds are set so that 0.1% or 0.01% of a separate set of human "dev"
+texts score above them. They are calibrated to a target false-positive rate, not to accuracy.
+
+On the test data the two piles barely overlap, which is why both errors can be small at once. The
+findings in §3–§6 are all about how those piles move when your text differs from the test data. The
+threshold stays put while the piles shift.
+
+### What a flag means: base rates
+
+A 0.07% FPR does not mean "a flagged text is 99.93% likely to be AI." That depends on how common AI
+text is among the texts you check. For 10,000 essays at the default setting:
+
+| Share of essays that are AI | Correctly flagged | Humans wrongly flagged | Share of flags that are right |
+| :--- | ---: | ---: | ---: |
+| 20% | 1,968 of 2,000 | ~6 | 99.7% |
+| 2% | 197 of 200 | ~7 | 96.6% |
+| 0.5% | 49 of 50 | ~7 | 87.5% |
+| 0.5%, at a real-world FPR of 0.5% (e.g. short texts, §4) | 49 | ~50 | **~50%** |
+
+In a mostly honest population, small increases in FPR quickly make flags unreliable.
+
+**Repeated checks add up.** If each essay has false-positive rate *p*, a student who submits 20
+essays has about a 20 × *p* chance of being flagged at least once. At 0.07% that is about 1.4% over a
+semester; at 0.5% it is about 10%.
+
+### Why rare error rates are hard to measure
+
+Small FPRs come from counting very few events, so the uncertainty is large relative to the number
+(see the intervals in §2).
+
+- **How many texts you need.** To see about 10 false positives at a true rate of 0.01%, you need
+  about 100,000 human texts. The repo's 10 of 105,322 gives a 95% interval of 0.005%–0.018%.
+- **Zero errors is not zero.** With 0 errors in *n* texts, the 95% upper bound is about 3/*n* (the
+  "rule of three"). 0 of 586 ESL essays only rules out rates above ~0.6%; 0 of 2,010 EditLens human
+  texts only rules out rates above ~0.18%.
+- **Recall on small sets is wide.** 92 of 100 Claude texts at the strict threshold gives 85%–96%;
+  23 of 24 Gemini texts gives 79%–100%.
+- **The thresholds are noisy too.** The strict threshold is set by about the 2nd or 3rd highest of
+  20,477 dev scores. From that alone, the true FPR of the chosen threshold could be anywhere from
+  about 0.002% to 0.023%, and a retrain can move it 2× either way.
+- **Comparing two models.** Score both on the same texts and test the documents where they disagree
+  (McNemar's test), rather than comparing two separate rates. A difference like v0.3.0's 5 vs
+  v0.3.1's 10 strict false positives is within noise.
+- **This report's own small tests** are warning signs, not rates: 2 of 13 informal AI texts detected
+  has a 95% interval of 2%–45%, although its gap from 14 of 15 standard texts is clear (p ≈ 5×10⁻⁵).
+
+### Settings that change the results
+
+| Setting | Where | Effect |
+| :--- | :--- | :--- |
+| **Operating point / threshold** | Web UI; `--operating-point`, `--threshold` | The main trade-off. Strict cuts FPR about 7× vs default. Recall drops only 1–2 points on typical AI text but more on hard cases: EditLens `test_enron` goes from 86.6% at 0.5 to 54.9% at strict. |
+| **Detector** (neural / BoW / both) | Web UI; `--model` | Neural separates the piles much better. BoW at strict keeps only ~70–75% recall on frontier models. "Both" averages the two scores against a fixed 0.5 (0.9 at strict); its FPR was never calibrated. |
+| **Window aggregation** (`k2` / `max` / `mean`) | `--paper-rule` | Only matters above 380 words; more windows means more chances to cross the threshold. On 8,000 holdout docs at 0.5: 8 false positives scored once (as benchmarked), 12 with `k2` (default), 17 with `max`. `mean` is most forgiving but dilutes a short AI section in a long document. |
+| **Window size / stride** | `--window-words`, `--window-stride` | Smaller windows or more overlap give more, noisier windows and more false positives. Keep 300/250: the model was trained on passages of that length. |
+| **Text length** | Your input | The biggest lever you control. On the same 1,500 human docs at the default threshold: 4 false positives at full length, 8 at 100 words, 11 at 50. AI recall falls from 99.4% to 82% at 50 words and 62% at 30. |
+| **Compute** (WASM / WebGPU) | Web UI | No meaningful effect: the browser model differs from the original by at most 0.0008 in probability. |
+| **Text cleanup** (digit masking, whitespace) | Fixed by training | Don't change it; the thresholds assume it. |
+
+### Things that shift the piles without any setting
+
+These matter more than the settings:
+
+- **Writing style.** Casual, personal AI text lands in the human pile (§5): FNR there may be ~85%.
+- **Era.** Every human test text predates ChatGPT. If people now write more like LLMs, the human
+  pile's tail moves right and FPR rises. Not measured (§7).
+- **Type of writing.** At 0.5, holdout FPR ranged from 0.01% (tech Q&A) to 0.23% (scientific). On
+  Enron email, windowed BoW went from 3 to 28 false positives (§3).
+- **Editing.** AI-edited human text sits in between: the repo's EditLens results show only 31–48% of
+  it detected.
+- **Surface tricks matter little.** Typos, lowercasing and removing em-dashes cut recall only from
+  99.3% to 96% (§6).
+
 ## Recommendations
 
 For anyone using the detector (CLI or web page):
@@ -210,6 +311,10 @@ For anyone using the detector (CLI or web page):
   is: a "human" verdict on casual writing carries little information.
 - Prefer the strict operating point and full-length text (≥150 words) when a false accusation is
   costly.
+- Before acting on a flag, consider how common AI text is in what you check (§8): when it is rare,
+  even a low FPR makes a large share of flags wrong.
+- Treat any reported rate built on fewer than about 10 errors as a rough bound, and ask for the
+  count and the number of texts, not just the percentage.
 
 For the README and benchmarks:
 
