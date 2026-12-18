@@ -1,0 +1,41 @@
+{
+ "thr_0.5": {
+  "full_fp": 4,
+  "cut50_fp": 17,
+  "cut100_fp": 10,
+  "cut50_new_fp": 14,
+  "cut100_new_fp": 6
+ },
+ "fpr_0.01": {
+  "full_fp": 4,
+  "cut50_fp": 17,
+  "cut100_fp": 10,
+  "cut50_new_fp": 14,
+  "cut100_new_fp": 6
+ },
+ "fpr_0.001": {
+  "full_fp": 4,
+  "cut50_fp": 11,
+  "cut100_fp": 8,
+  "cut50_new_fp": 9,
+  "cut100_new_fp": 4
+ },
+ "fpr_0.0001": {
+  "full_fp": 1,
+  "cut50_fp": 2,
+  "cut100_fp": 2,
+  "cut50_new_fp": 2,
+  "cut100_new_fp": 1
+ },
+ "domains_of_cut50_fp_default": [
+  "wikipedia",
+  "creative",
+  "student",
+  "creative",
+  "web_prose",
+  "wikipedia",
+  "news",
+  "news",
+  "wikipedia"
+ ]
+}

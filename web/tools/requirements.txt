@@ -1,0 +1,11 @@
+# Versions used to build and verify the web model (web/tools/build_web_model.sh).
+# On CPU-only machines, install torch from https://download.pytorch.org/whl/cpu to skip CUDA wheels.
+torch==2.16.0
+transformers==5.27.1
+safetensors==0.8.0
+onnx==1.23.2
+onnxruntime==1.32.0
+onnxscript==0.7.2
+scikit-learn==1.10.0
+joblib==1.6.0
+numpy==2.5.5
